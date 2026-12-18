@@ -42,7 +42,7 @@ class ArenaRenderer:
 
     def _build_environment(self) -> None:
         Sky(texture=None, color=color.rgb32(16, 22, 38))
-        AmbientLight(parent=self.world_root, color=color.rgba(145, 165, 205, 255))
+        AmbientLight(parent=self.world_root, color=color.rgba32(145, 165, 205, 255))
         sun = DirectionalLight(parent=self.world_root, shadows=False)
         sun.look_at(Vec3(0.6, -1.0, 0.5))
 
@@ -179,7 +179,7 @@ class ArenaRenderer:
     ) -> None:
         ring = Entity(
             model="sphere",
-            color=color.rgba(rgb[0], rgb[1], rgb[2], 140),
+            color=color.rgba32(rgb[0], rgb[1], rgb[2], 140),
             position=pos,
             scale=0.6,
             unlit=True,

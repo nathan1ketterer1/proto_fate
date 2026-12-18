@@ -122,7 +122,7 @@ class CharacterRig(Entity):
         self.hp_bg = Entity(
             parent=self,
             model="quad",
-            color=color.rgba(10, 12, 18, 190),
+            color=color.rgba32(10, 12, 18, 190),
             scale=(0.9, 0.10),
             position=(0, 2.02, 0),
             billboard=True,
@@ -244,7 +244,7 @@ class EnemyRig(Entity):
         self.hp_bg = Entity(
             parent=self,
             model="quad",
-            color=color.rgba(10, 10, 16, 200),
+            color=color.rgba32(10, 10, 16, 200),
             scale=(1.1 if archetype_id == "colosse" else 0.85, 0.11),
             position=(0, spec.height + 0.35, 0),
             billboard=True,

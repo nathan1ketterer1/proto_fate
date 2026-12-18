@@ -5,7 +5,7 @@ from __future__ import annotations
 import atexit
 from typing import Dict, List, Optional
 
-from ursina import Vec3, application, camera, destroy, time, window
+from ursina import Vec3, application, camera, destroy, mouse, time, window
 
 from core.config import (
     APP_TITLE,
@@ -50,6 +50,7 @@ class GameApp:
         self.paused = False
         self.match_ended = False
         self._last_reloading = False
+        self._pending_hover_clear = False
 
         self.hud = GameHUD()
         self.menus = MenuManager(
@@ -130,6 +131,7 @@ class GameApp:
 
         self.menus.show_overlay(False)
         self.hud.show(True)
+        self._pending_hover_clear = True
 
     def _resume_from_pause(self) -> None:
         if not self.in_match:
@@ -139,6 +141,7 @@ class GameApp:
         self.hud.show(True)
         if self.controller is not None:
             self.controller.set_controls_enabled(True)
+        self._pending_hover_clear = True
 
     def _open_pause_menu(self) -> None:
         if not self.in_match or self.match_ended:
@@ -158,6 +161,7 @@ class GameApp:
         self.hud.show(True)
         if self.controller is not None:
             self.controller.set_controls_enabled(True)
+        self._pending_hover_clear = True
 
     def _leave_match(self) -> None:
         self._cleanup_network_and_entities()
@@ -412,6 +416,12 @@ class GameApp:
     def update(self) -> None:
         dt = clamp(time.dt, 0.001, 0.05)
 
+        if self._pending_hover_clear:
+            self._pending_hover_clear = False
+            if mouse.hovered_entity is not None:
+                mouse.hovered_entity.hovered = False
+                mouse.hovered_entity = None
+
         if self.arena_renderer is not None:
             self.arena_renderer.update_vfx(dt)
 
@@ -444,7 +454,9 @@ class GameApp:
             local_alive = self._sync_world_entities(prev_snap, snap, alpha, dt)
 
         if self.controller is not None:
-            self.controller.set_controls_enabled(not self.paused and not self.match_ended)
+            want_controls = not self.paused and not self.match_ended
+            if self.controller.controls_enabled != want_controls:
+                self.controller.set_controls_enabled(want_controls)
             inp = self.controller.update(local_alive, dt)
             if not self.paused and not self.match_ended:
                 self.client.send_input(

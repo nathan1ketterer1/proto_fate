@@ -19,15 +19,16 @@ class GameHUD:
 
         # Crosshair (4 dynamic bars + hitmarker X)
         self.crosshair_bars: List[Entity] = [
-            Entity(parent=self.root, model="quad", color=color.rgba(235, 250, 255, 220), scale=(0.016, 0.0025)),
-            Entity(parent=self.root, model="quad", color=color.rgba(235, 250, 255, 220), scale=(0.016, 0.0025)),
-            Entity(parent=self.root, model="quad", color=color.rgba(235, 250, 255, 220), scale=(0.0025, 0.016)),
-            Entity(parent=self.root, model="quad", color=color.rgba(235, 250, 255, 220), scale=(0.0025, 0.016)),
+            Entity(parent=self.root, model="quad", color=color.rgba32(235, 250, 255, 220), scale=(0.016, 0.0025)),
+            Entity(parent=self.root, model="quad", color=color.rgba32(235, 250, 255, 220), scale=(0.016, 0.0025)),
+            Entity(parent=self.root, model="quad", color=color.rgba32(235, 250, 255, 220), scale=(0.0025, 0.016)),
+            Entity(parent=self.root, model="quad", color=color.rgba32(235, 250, 255, 220), scale=(0.0025, 0.016)),
         ]
         self.hitmarker = Text(
             parent=self.root,
             text="X",
             origin=(0, 0),
+            position=(0, 0, -0.02),
             scale=1.35,
             color=color.rgb32(255, 75, 75),
             enabled=False,
@@ -38,7 +39,7 @@ class GameHUD:
         self.damage_flash = Entity(
             parent=self.root,
             model="quad",
-            color=color.rgba(230, 35, 35, 0),
+            color=color.rgba32(230, 35, 35, 0),
             scale=(2.2, 1.2),
             z=0.1,
         )
@@ -48,7 +49,7 @@ class GameHUD:
         self.hp_panel = Entity(
             parent=self.root,
             model="quad",
-            color=color.rgba(14, 18, 30, 190),
+            color=color.rgba32(14, 18, 30, 190),
             scale=(0.34, 0.11),
             position=(-0.66, -0.41),
         )
@@ -62,7 +63,7 @@ class GameHUD:
         self.hp_bar_bg = Entity(
             parent=self.root,
             model="quad",
-            color=color.rgba(35, 42, 60, 230),
+            color=color.rgba32(35, 42, 60, 230),
             scale=(0.30, 0.024),
             position=(-0.66, -0.425),
         )
@@ -85,7 +86,7 @@ class GameHUD:
         self.ammo_panel = Entity(
             parent=self.root,
             model="quad",
-            color=color.rgba(14, 18, 30, 190),
+            color=color.rgba32(14, 18, 30, 190),
             scale=(0.34, 0.11),
             position=(0.66, -0.41),
         )
@@ -115,7 +116,7 @@ class GameHUD:
         self.timer_panel = Entity(
             parent=self.root,
             model="quad",
-            color=color.rgba(14, 18, 30, 185),
+            color=color.rgba32(14, 18, 30, 185),
             scale=(0.26, 0.085),
             position=(0.0, 0.44),
         )
@@ -156,7 +157,7 @@ class GameHUD:
         self.radar_bg = Entity(
             parent=self.root,
             model="quad",
-            color=color.rgba(12, 18, 30, 195),
+            color=color.rgba32(12, 18, 30, 195),
             scale=(0.20, 0.20),
             position=(-0.74, 0.37),
         )
@@ -184,24 +185,25 @@ class GameHUD:
         self.death_overlay = Entity(
             parent=self.root,
             model="quad",
-            color=color.rgba(120, 15, 15, 95),
-            scale=(2.2, 1.2),
+            color=color.rgba32(110, 15, 20, 135),
+            scale=(2.4, 1.4),
+            z=-0.05,
             enabled=False,
         )
         self.death_text = Text(
             parent=self.root,
             text="VOUS ÊTES MORT",
             origin=(0, 0),
-            position=(0, 0.05),
-            scale=2.1,
-            color=color.rgb32(255, 90, 90),
+            position=(0, 0.06, -0.10),
+            scale=2.2,
+            color=color.rgb32(255, 95, 95),
             enabled=False,
         )
         self.respawn_text = Text(
             parent=self.root,
             text="Réapparition dans 3.5s...",
             origin=(0, 0),
-            position=(0, -0.04),
+            position=(0, -0.04, -0.10),
             scale=1.25,
             color=color.white,
             enabled=False,
@@ -211,16 +213,16 @@ class GameHUD:
         self.scoreboard_bg = Entity(
             parent=self.root,
             model="quad",
-            color=color.rgba(10, 14, 24, 225),
+            color=color.rgba32(10, 14, 24, 230),
             scale=(0.82, 0.54),
-            position=(0, 0),
+            position=(0, 0, -0.15),
             enabled=False,
         )
         self.scoreboard_text = Text(
             parent=self.scoreboard_bg,
             text="",
             origin=(0, 0),
-            position=(0, 0.02),
+            position=(0, 0.02, -0.01),
             scale=1.15,
             color=color.white,
         )
@@ -267,9 +269,9 @@ class GameHUD:
 
         if self._damage_alpha > 0.0:
             self._damage_alpha = max(0.0, self._damage_alpha - 1.4 * dt)
-            self.damage_flash.color = color.rgba(230, 35, 35, int(self._damage_alpha * 255))
+            self.damage_flash.color = color.rgba32(230, 35, 35, int(self._damage_alpha * 255))
         else:
-            self.damage_flash.color = color.rgba(230, 35, 35, 0)
+            self.damage_flash.color = color.rgba32(230, 35, 35, 0)
 
         # Update killfeed
         self._killfeed_items = [(txt, ttl - dt) for txt, ttl in self._killfeed_items if ttl - dt > 0.0]
@@ -322,10 +324,13 @@ class GameHUD:
                 self.ammo_text.color = color.rgb32(100, 255, 200)
 
             alive = bool(local_p.get("al", 1))
+            for bar in self.crosshair_bars:
+                bar.enabled = alive
             self.death_overlay.enabled = not alive
             self.death_text.enabled = not alive
             self.respawn_text.enabled = not alive
             if not alive:
+                self.hitmarker.enabled = False
                 self.respawn_text.text = f"Réapparition dans {local_p.get('rt', 0.0):.1f}s..."
 
             # Update radar dots relative to arena

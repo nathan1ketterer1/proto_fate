@@ -45,6 +45,8 @@ class LocalPlayerController:
         self._has_server_pose = False
 
     def set_controls_enabled(self, enabled: bool) -> None:
+        if enabled == self.controls_enabled:
+            return
         self.controls_enabled = enabled
         base_win = getattr(getattr(application, "base", None), "win", None)
         if base_win is not None and hasattr(base_win, "requestProperties"):
@@ -165,8 +167,10 @@ class LocalPlayerController:
             camera.rotation_x = clamp(self.body.pitch - self.recoil_pitch, -88.0, 88.0)
             camera.rotation_z = 0.0
         else:
-            # Elevated death camera looking down at ragdoll
-            camera.position = (self.body.x, self.body.y + 4.2, self.body.z - 3.8)
+            # Elevated death camera looking down at ragdoll (clamped inside arena bounds)
+            cam_x = clamp(self.body.x, -26.5, 26.5)
+            cam_z = clamp(self.body.z - 3.6, -26.5, 26.5)
+            camera.position = (cam_x, self.body.y + 4.4, cam_z)
             camera.rotation_x = 34.0
             camera.rotation_y = 0.0
             camera.rotation_z = 0.0

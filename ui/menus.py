@@ -10,8 +10,8 @@ from core.config import DEFAULT_PORT, GameSettings, PLAYER_CLASSES, save_setting
 from network.client import DiscoveredServer, LanDiscoveryClient
 from network.protocol import get_local_lan_ip
 
-BG_DARK = color.rgba(10, 14, 24, 238)
-PANEL_BG = color.rgba(20, 27, 44, 242)
+BG_DARK = color.rgba32(10, 14, 24, 238)
+PANEL_BG = color.rgba32(20, 27, 44, 242)
 BTN_NORMAL = color.rgb32(36, 52, 82)
 BTN_ACCENT = color.rgb32(28, 128, 185)
 BTN_DANGER = color.rgb32(165, 48, 58)
@@ -261,7 +261,7 @@ class MenuManager:
         for idx, cid in enumerate(("avant_garde", "eclaireur", "mastodonte")):
             spec = PLAYER_CLASSES[cid]
             x = xs[idx]
-            Entity(parent=scr, model="quad", color=color.rgba(30, 40, 65, 230), scale=(0.26, 0.42), position=(x, 0.04), z=0.02)
+            Entity(parent=scr, model="quad", color=color.rgba32(30, 40, 65, 230), scale=(0.26, 0.42), position=(x, 0.04), z=0.02)
             Text(parent=scr, text=spec.name.upper(), origin=(0, 0), position=(x, 0.20), scale=1.1, color=color.rgb32(*spec.accent_rgb))
             Text(parent=scr, text=spec.role, origin=(0, 0), position=(x, 0.155), scale=0.72, color=color.light_gray)
             stats = (
