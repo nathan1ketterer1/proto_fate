@@ -19,8 +19,6 @@ class TestCoreAndPhysics(unittest.TestCase):
             cfg = GameSettings(
                 player_name="  NathanEPITA  ",
                 selected_class="invalid_cls",
-                music_volume=2.5,
-                sfx_volume=-1.0,
                 mouse_sensitivity=9.0,
                 fov=150.0,
             )
@@ -28,8 +26,6 @@ class TestCoreAndPhysics(unittest.TestCase):
             loaded = load_settings(path)
             self.assertEqual(loaded.player_name, "NathanEPITA")
             self.assertEqual(loaded.selected_class, "avant_garde")
-            self.assertEqual(loaded.music_volume, 1.0)
-            self.assertEqual(loaded.sfx_volume, 0.0)
             self.assertEqual(loaded.mouse_sensitivity, 3.0)
             self.assertEqual(loaded.fov, 110.0)
 

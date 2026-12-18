@@ -47,7 +47,6 @@ class WeaponSpec:
     mag_size: int
     reload_time: float
     color_rgb: Tuple[int, int, int]
-    sound_id: str
 
 
 WEAPONS: Dict[str, WeaponSpec] = {
@@ -67,7 +66,6 @@ WEAPONS: Dict[str, WeaponSpec] = {
         mag_size=28,
         reload_time=1.45,
         color_rgb=(60, 195, 255),
-        sound_id="shoot_assault",
     ),
     "sniper_rail": WeaponSpec(
         id="sniper_rail",
@@ -85,7 +83,6 @@ WEAPONS: Dict[str, WeaponSpec] = {
         mag_size=6,
         reload_time=1.8,
         color_rgb=(170, 95, 255),
-        sound_id="shoot_sniper",
     ),
     "scatter_cannon": WeaponSpec(
         id="scatter_cannon",
@@ -103,7 +100,6 @@ WEAPONS: Dict[str, WeaponSpec] = {
         mag_size=8,
         reload_time=1.7,
         color_rgb=(255, 145, 50),
-        sound_id="shoot_shotgun",
     ),
     "energy_blade": WeaponSpec(
         id="energy_blade",
@@ -121,7 +117,6 @@ WEAPONS: Dict[str, WeaponSpec] = {
         mag_size=0,
         reload_time=0.0,
         color_rgb=(80, 255, 200),
-        sound_id="melee_swing",
     ),
     "kinetic_hammer": WeaponSpec(
         id="kinetic_hammer",
@@ -139,7 +134,6 @@ WEAPONS: Dict[str, WeaponSpec] = {
         mag_size=0,
         reload_time=0.0,
         color_rgb=(255, 90, 70),
-        sound_id="melee_heavy",
     ),
 }
 
@@ -290,8 +284,6 @@ class GameSettings:
 
     player_name: str = "Pilote"
     selected_class: str = "avant_garde"
-    music_volume: float = 0.45
-    sfx_volume: float = 0.75
     mouse_sensitivity: float = 1.0
     fov: float = 85.0
     fullscreen: bool = False
@@ -301,8 +293,6 @@ class GameSettings:
     room_name: str = "Citadelle EPITA"
 
     def clamp(self) -> None:
-        self.music_volume = max(0.0, min(1.0, float(self.music_volume)))
-        self.sfx_volume = max(0.0, min(1.0, float(self.sfx_volume)))
         self.mouse_sensitivity = max(0.2, min(3.0, float(self.mouse_sensitivity)))
         self.fov = max(65.0, min(110.0, float(self.fov)))
         if self.selected_class not in PLAYER_CLASSES:

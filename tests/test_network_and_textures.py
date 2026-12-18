@@ -1,39 +1,32 @@
-"""Integration tests for UDP LAN server/clients, LAN discovery, audio WAV gen, and textures."""
+"""Integration tests for UDP LAN server/clients, LAN discovery, and in-memory procedural textures."""
 
 from __future__ import annotations
 
-import tempfile
 import time
 import unittest
-import wave
-from pathlib import Path
 
-from audio.sound_gen import ensure_audio_assets
 from core.config import SCORE_PVP_KILL
 from core.map_data import ARENA
-from game.textures import ensure_textures
+from game.textures import build_arena_images
 from network.client import GameClient, LanDiscoveryClient
 from network.server import GameServer
 
 
-class TestNetworkAndAssets(unittest.TestCase):
-    def test_procedural_audio_and_textures(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            wavs = ensure_audio_assets(root / "audio")
-            self.assertIn("music_menu", wavs)
-            self.assertIn("music_combat", wavs)
-            self.assertIn("shoot_assault", wavs)
-            for name, p in wavs.items():
-                self.assertTrue(p.exists(), msg=f"Missing wav {name}")
-                with wave.open(str(p), "rb") as wf:
-                    self.assertGreater(wf.getnframes(), 100)
-
-            texs = ensure_textures(root / "textures")
-            self.assertGreaterEqual(len(texs), 6)
-            for p in texs.values():
-                self.assertTrue(p.exists())
-                self.assertGreater(p.stat().st_size, 100)
+class TestNetworkAndTextures(unittest.TestCase):
+    def test_procedural_in_memory_textures(self) -> None:
+        imgs = build_arena_images(size=64)
+        expected = {
+            "floor_grid",
+            "wall_panel",
+            "platform_hex",
+            "ramp_chevron",
+            "cover_armor",
+            "pillar_tech",
+        }
+        self.assertEqual(set(imgs.keys()), expected)
+        for name, img in imgs.items():
+            self.assertEqual(img.getXSize(), 64, msg=f"Bad width for {name}")
+            self.assertEqual(img.getYSize(), 64, msg=f"Bad height for {name}")
 
     def test_lan_server_multiplayer_combat_and_discovery(self) -> None:
         srv = GameServer(

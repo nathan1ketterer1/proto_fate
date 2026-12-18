@@ -3,17 +3,13 @@
 from __future__ import annotations
 
 import atexit
-from pathlib import Path
 from typing import Dict, List, Optional
 
 from ursina import Vec3, application, camera, destroy, time, window
 
-from audio.audio_manager import AudioManager
 from core.config import (
     APP_TITLE,
-    ENEMY_ARCHETYPES,
     GameSettings,
-    PLAYER_CLASSES,
     WEAPONS,
 )
 from core.map_data import ARENA
@@ -29,15 +25,15 @@ from ui.menus import MenuManager
 
 
 class GameApp:
-    """Top-level orchestrator binding Ursina UI, networking, audio, and 3D gameplay."""
+    """Top-level orchestrator binding Ursina UI, networking, and 3D gameplay."""
 
-    def __init__(self, settings: GameSettings, audio_paths: Dict[str, Path], tex_paths: Dict[str, Path]) -> None:
+    def __init__(self, settings: GameSettings) -> None:
         self.settings = settings
-        self.tex_paths = tex_paths
-        self.audio = AudioManager(audio_paths, settings)
 
         window.title = APP_TITLE
-        window.fullscreen = settings.fullscreen
+        base_win = getattr(getattr(application, "base", None), "win", None)
+        if base_win is not None and hasattr(base_win, "request_properties"):
+            window.fullscreen = settings.fullscreen
         window.exit_button.visible = False
 
         self.server: Optional[GameServer] = None
@@ -58,7 +54,6 @@ class GameApp:
         self.hud = GameHUD()
         self.menus = MenuManager(
             settings=self.settings,
-            audio=self.audio,
             on_host_game=self._handle_host_game,
             on_join_game=self._handle_join_game,
             on_resume_game=self._resume_from_pause,
@@ -69,9 +64,8 @@ class GameApp:
         )
 
         # Build arena backdrop right away so Main Menu sits over a live 3D Citadel view
-        self.arena_renderer = ArenaRenderer(self.tex_paths, ARENA)
+        self.arena_renderer = ArenaRenderer(ARENA)
         self._set_menu_camera()
-        self.audio.play_music("music_menu")
         atexit.register(self.shutdown)
 
     def _set_menu_camera(self) -> None:
@@ -81,7 +75,6 @@ class GameApp:
 
     def _apply_settings(self, settings: GameSettings) -> None:
         self.settings = settings
-        self.audio.apply_settings(settings)
         if self.controller is not None:
             self.controller.apply_settings(settings.mouse_sensitivity, settings.fov)
         else:
@@ -137,7 +130,6 @@ class GameApp:
 
         self.menus.show_overlay(False)
         self.hud.show(True)
-        self.audio.play_music("music_combat")
 
     def _resume_from_pause(self) -> None:
         if not self.in_match:
@@ -176,7 +168,6 @@ class GameApp:
         self.menus.show_overlay(True)
         self.menus.set_root("main")
         self._set_menu_camera()
-        self.audio.play_music("music_menu")
 
     def _cleanup_network_and_entities(self) -> None:
         if self.controller is not None:
@@ -209,7 +200,6 @@ class GameApp:
 
     def shutdown(self) -> None:
         self._cleanup_network_and_entities()
-        self.audio.stop_music()
 
     def handle_input(self, key: str) -> None:
         if key == "escape":
@@ -241,36 +231,28 @@ class GameApp:
                         self.arena_renderer.spawn_impact(tuple(pt), wspec.color_rgb, count=3)
 
                 if pid == self.client.player_id:
-                    self.audio.play_sfx(wspec.sound_id, volume_scale=0.9)
                     if self.controller is not None:
                         self.controller.add_recoil(wspec.recoil_pitch, wspec.recoil_yaw)
                     if self.viewmodel is not None:
                         self.viewmodel.trigger_recoil(0.08 if wid == "assault_rifle" else 0.14)
-                else:
-                    self.audio.play_sfx(wspec.sound_id, volume_scale=0.45, min_interval=0.06)
 
             elif kind == "melee":
                 pid = evt.get("pid")
                 wid = evt.get("weapon", "energy_blade")
                 wspec = WEAPONS.get(wid, WEAPONS["energy_blade"])
                 if pid == self.client.player_id:
-                    self.audio.play_sfx(wspec.sound_id, volume_scale=0.95)
                     if self.controller is not None:
                         self.controller.add_recoil(wspec.recoil_pitch, wspec.recoil_yaw)
                     if self.viewmodel is not None:
                         self.viewmodel.trigger_slash()
-                else:
-                    self.audio.play_sfx(wspec.sound_id, volume_scale=0.45)
 
             elif kind == "hit":
                 attacker = evt.get("attacker")
                 target = evt.get("target")
                 if attacker == self.client.player_id:
                     self.hud.trigger_hitmarker(bool(evt.get("hs", False)))
-                    self.audio.play_sfx("hit_marker", volume_scale=0.85, min_interval=0.03)
                 if target == self.client.player_id:
                     self.hud.trigger_damage_flash()
-                    self.audio.play_sfx("hit_flesh", volume_scale=0.85, min_interval=0.08)
 
             elif kind == "kill":
                 killer_name = evt.get("killer_name", "?")
@@ -294,8 +276,6 @@ class GameApp:
                     is_enemy=(evt.get("victim_kind") == "enemy"),
                 )
                 self.ragdolls.append(RagdollVisual(rag))
-                if evt.get("victim") == self.client.player_id or evt.get("killer") == self.client.player_id:
-                    self.audio.play_sfx("death", volume_scale=0.85)
                 if self.arena_renderer is not None:
                     self.arena_renderer.spawn_impact((float(pos[0]), float(pos[1]) + 1.0, float(pos[2])), (255, 110, 70), count=10)
 
@@ -305,22 +285,12 @@ class GameApp:
                 if self.arena_renderer is not None:
                     self.arena_renderer.spawn_tracer(origin, pt, (215, 75, 255))
                     self.arena_renderer.spawn_impact(pt, (215, 75, 255), count=4)
-                self.audio.play_sfx("shoot_enemy", volume_scale=0.35, min_interval=0.12)
 
             elif kind == "ai_attack":
                 origin = tuple(evt.get("o", [0, 1, 0]))
                 radius = float(evt.get("r", 3.5))
                 if self.arena_renderer is not None:
                     self.arena_renderer.spawn_shockwave(origin, radius)
-                self.audio.play_sfx("melee_heavy", volume_scale=0.55, min_interval=0.15)
-
-            elif kind == "pickup":
-                if evt.get("pid") == self.client.player_id:
-                    self.audio.play_sfx("pickup", volume_scale=0.85)
-
-            elif kind == "reload":
-                if evt.get("pid") == self.client.player_id:
-                    self.audio.play_sfx("reload", volume_scale=0.8)
 
             elif kind == "join":
                 self.hud.add_killfeed(f"+ {evt.get('name', 'Joueur')} a rejoint")
@@ -341,7 +311,6 @@ class GameApp:
                 if self.controller is not None:
                     self.controller.set_controls_enabled(False)
                 self.hud.show(False)
-                self.audio.play_sfx("victory", volume_scale=0.9)
                 self.menus.show_end_match(
                     winner=str(evt.get("winner", "Égalité")),
                     board=list(evt.get("board", [])),
@@ -476,7 +445,7 @@ class GameApp:
 
         if self.controller is not None:
             self.controller.set_controls_enabled(not self.paused and not self.match_ended)
-            inp = self.controller.update(local_alive, dt, audio=self.audio)
+            inp = self.controller.update(local_alive, dt)
             if not self.paused and not self.match_ended:
                 self.client.send_input(
                     mx=inp.mx,

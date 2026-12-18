@@ -62,9 +62,6 @@ pip install -r requirements.txt
 ### Dépendances installées (`requirements.txt`)
 
 - `ursina>=7.0.0` : moteur 3D Python (inclut Panda3D).
-- `Pillow>=10.0.0` : génération procédurale des textures `.png` de l'arène au premier lancement.
-
-*(Note : les fichiers audio `.wav` sont générés automatiquement en Python pur dans `assets/audio/` lors du premier démarrage.)*
 
 ---
 
@@ -76,7 +73,7 @@ Activez l'environnement virtuel si ce n'est pas déjà fait (`source .venv/bin/a
 python3 main.py
 ```
 
-Au premier lancement, le jeu génère automatiquement les sons dans `assets/audio/` et les textures dans `assets/textures/` (environ 1 à 2 secondes). Les paramètres utilisateur sont enregistrés automatiquement dans `settings.json`.
+Les textures de l'arène sont générées directement en mémoire au démarrage (sans fichiers externes ni audio). Les paramètres utilisateur sont enregistrés automatiquement dans `settings.json`.
 
 ---
 
@@ -158,7 +155,7 @@ Les claviers **AZERTY** et **QWERTY** sont supportés simultanément sans config
 
 ## 7. Exécuter les tests automatisés
 
-Pour vérifier la physique, le ragdoll, le combat, l'IA PvPvE, la génération audio/textures et le multijoueur LAN en local (sans besoin de fenêtre 3D) :
+Pour vérifier la physique, le ragdoll, le combat, l'IA PvPvE, la génération de textures et le multijoueur LAN en local (sans besoin de fenêtre 3D) :
 
 ```bash
 cd /home/nathan_nuc/.gemini/antigravity/scratch/aether_arena

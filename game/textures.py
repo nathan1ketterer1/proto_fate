@@ -1,78 +1,148 @@
-"""Procedural sci-fi arena textures cached to disk via Pillow (or pure PNG fallback)."""
+"""In-memory procedural sci-fi arena textures generated directly via Panda3D PNMImage."""
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Dict
+from typing import Dict, Tuple
+
+from panda3d.core import PNMImage, Texture as PandaTexture
 
 
-def ensure_textures(tex_dir: Path) -> Dict[str, Path]:
-    """Generate crisp procedural textures for the Citadelle Aether arena."""
-    tex_dir.mkdir(parents=True, exist_ok=True)
-    names = ("floor_grid", "wall_panel", "platform_hex", "ramp_chevron", "cover_armor", "pillar_tech")
-    paths = {n: tex_dir / f"{n}.png" for n in names}
-    if all(p.exists() for p in paths.values()):
-        return paths
+def _c(r: int, g: int, b: int) -> Tuple[float, float, float]:
+    return (r / 255.0, g / 255.0, b / 255.0)
 
-    try:
-        from PIL import Image, ImageDraw
-    except ImportError:
-        return {}
 
-    # 1. Floor grid (dark slate with subtle cyan tech grid)
-    if not paths["floor_grid"].exists():
-        img = Image.new("RGB", (256, 256), (26, 32, 46))
-        d = ImageDraw.Draw(img)
-        for i in range(0, 256, 32):
-            col = (44, 72, 102) if i % 128 == 0 else (33, 44, 64)
-            d.line([(i, 0), (i, 255)], fill=col, width=2 if i % 128 == 0 else 1)
-            d.line([(0, i), (255, i)], fill=col, width=2 if i % 128 == 0 else 1)
-        d.rectangle([4, 4, 251, 251], outline=(52, 95, 130), width=1)
-        img.save(paths["floor_grid"])
+def _fill_rect(img: PNMImage, x0: int, y0: int, x1: int, y1: int, rgb: Tuple[float, float, float]) -> None:
+    w, h = img.getXSize(), img.getYSize()
+    xa, xb = max(0, min(x0, x1)), min(w - 1, max(x0, x1))
+    ya, yb = max(0, min(y0, y1)), min(h - 1, max(y0, y1))
+    r, g, b = rgb
+    for y in range(ya, yb + 1):
+        for x in range(xa, xb + 1):
+            img.setXel(x, y, r, g, b)
+
+
+def _stroke_rect(
+    img: PNMImage,
+    x0: int,
+    y0: int,
+    x1: int,
+    y1: int,
+    rgb: Tuple[float, float, float],
+    width: int = 1,
+) -> None:
+    for t in range(width):
+        _fill_rect(img, x0 + t, y0 + t, x1 - t, y0 + t, rgb)
+        _fill_rect(img, x0 + t, y1 - t, x1 - t, y1 - t, rgb)
+        _fill_rect(img, x0 + t, y0 + t, x0 + t, y1 - t, rgb)
+        _fill_rect(img, x1 - t, y0 + t, x1 - t, y1 - t, rgb)
+
+
+def _draw_line(
+    img: PNMImage,
+    x0: int,
+    y0: int,
+    x1: int,
+    y1: int,
+    rgb: Tuple[float, float, float],
+    thickness: int = 1,
+) -> None:
+    w, h = img.getXSize(), img.getYSize()
+    steps = max(abs(x1 - x0), abs(y1 - y0), 1)
+    r, g, b = rgb
+    half = thickness // 2
+    for s in range(steps + 1):
+        t = s / steps
+        cx = int(round(x0 + (x1 - x0) * t))
+        cy = int(round(y0 + (y1 - y0) * t))
+        for dy in range(-half, half + 1):
+            for dx in range(-half, half + 1):
+                px, py = cx + dx, cy + dy
+                if 0 <= px < w and 0 <= py < h:
+                    img.setXel(px, py, r, g, b)
+
+
+def build_arena_images(size: int = 128) -> Dict[str, PNMImage]:
+    """Generate crisp in-memory PNMImage textures without any external files or Pillow."""
+    images: Dict[str, PNMImage] = {}
+
+    # 1. Floor grid (dark slate with cyan tech grid)
+    floor = PNMImage(size, size)
+    floor.fill(*_c(26, 32, 46))
+    sub_step = max(8, size // 8)
+    maj_step = max(16, size // 2)
+    for i in range(0, size, sub_step):
+        col = _c(44, 72, 102) if i % maj_step == 0 else _c(33, 44, 64)
+        w = 2 if i % maj_step == 0 else 1
+        _fill_rect(floor, i, 0, min(size - 1, i + w - 1), size - 1, col)
+        _fill_rect(floor, 0, i, size - 1, min(size - 1, i + w - 1), col)
+    _stroke_rect(floor, 2, 2, size - 3, size - 3, _c(52, 95, 130), width=1)
+    images["floor_grid"] = floor
 
     # 2. Wall panel
-    if not paths["wall_panel"].exists():
-        img = Image.new("RGB", (256, 256), (38, 46, 62))
-        d = ImageDraw.Draw(img)
-        d.rectangle([8, 8, 248, 248], outline=(62, 80, 105), width=4)
-        d.rectangle([28, 36, 228, 220], fill=(46, 56, 76), outline=(28, 34, 48), width=3)
-        d.line([(28, 128), (228, 128)], fill=(68, 118, 156), width=3)
-        img.save(paths["wall_panel"])
+    wall = PNMImage(size, size)
+    wall.fill(*_c(38, 46, 62))
+    _stroke_rect(wall, 4, 4, size - 5, size - 5, _c(62, 80, 105), width=2)
+    _fill_rect(wall, 14, 18, size - 15, size - 19, _c(46, 56, 76))
+    _stroke_rect(wall, 14, 18, size - 15, size - 19, _c(28, 34, 48), width=2)
+    _fill_rect(wall, 14, size // 2 - 1, size - 15, size // 2 + 1, _c(68, 118, 156))
+    images["wall_panel"] = wall
 
     # 3. Platform deck
-    if not paths["platform_hex"].exists():
-        img = Image.new("RGB", (256, 256), (48, 58, 78))
-        d = ImageDraw.Draw(img)
-        for y in range(0, 256, 64):
-            for x in range(0, 256, 64):
-                d.rectangle([x + 3, y + 3, x + 60, y + 60], fill=(56, 68, 92), outline=(85, 135, 175), width=2)
-        img.save(paths["platform_hex"])
+    plat = PNMImage(size, size)
+    plat.fill(*_c(48, 58, 78))
+    tile = size // 4
+    for y in range(0, size, tile):
+        for x in range(0, size, tile):
+            _fill_rect(plat, x + 2, y + 2, x + tile - 3, y + tile - 3, _c(56, 68, 92))
+            _stroke_rect(plat, x + 2, y + 2, x + tile - 3, y + tile - 3, _c(85, 135, 175), width=1)
+    images["platform_hex"] = plat
 
     # 4. Ramp chevron
-    if not paths["ramp_chevron"].exists():
-        img = Image.new("RGB", (256, 256), (52, 60, 74))
-        d = ImageDraw.Draw(img)
-        for y in range(16, 256, 48):
-            d.polygon([(32, y + 20), (128, y), (224, y + 20), (224, y + 30), (128, y + 10), (32, y + 30)], fill=(235, 165, 45))
-        img.save(paths["ramp_chevron"])
+    ramp = PNMImage(size, size)
+    ramp.fill(*_c(52, 60, 74))
+    amber = _c(235, 165, 45)
+    step = max(20, size // 5)
+    for y in range(8, size - 12, step):
+        _draw_line(ramp, 16, y + 10, size // 2, y, amber, thickness=3)
+        _draw_line(ramp, size // 2, y, size - 16, y + 10, amber, thickness=3)
+    images["ramp_chevron"] = ramp
 
     # 5. Cover armor
-    if not paths["cover_armor"].exists():
-        img = Image.new("RGB", (256, 256), (62, 74, 96))
-        d = ImageDraw.Draw(img)
-        d.rectangle([6, 6, 250, 250], outline=(95, 120, 150), width=6)
-        d.line([(6, 6), (250, 250)], fill=(50, 60, 80), width=4)
-        d.line([(250, 6), (6, 250)], fill=(50, 60, 80), width=4)
-        d.rectangle([80, 108, 176, 148], fill=(40, 180, 220))
-        img.save(paths["cover_armor"])
+    cover = PNMImage(size, size)
+    cover.fill(*_c(62, 74, 96))
+    _stroke_rect(cover, 3, 3, size - 4, size - 4, _c(95, 120, 150), width=3)
+    _draw_line(cover, 4, 4, size - 5, size - 5, _c(50, 60, 80), thickness=2)
+    _draw_line(cover, size - 5, 4, 4, size - 5, _c(50, 60, 80), thickness=2)
+    _fill_rect(cover, size // 3, size // 2 - 10, (size * 2) // 3, size // 2 + 10, _c(40, 180, 220))
+    images["cover_armor"] = cover
 
     # 6. Pillar tech
-    if not paths["pillar_tech"].exists():
-        img = Image.new("RGB", (256, 256), (42, 50, 68))
-        d = ImageDraw.Draw(img)
-        for y in range(16, 256, 40):
-            d.rectangle([16, y, 240, y + 14], fill=(64, 84, 112))
-        d.rectangle([118, 0, 138, 255], fill=(55, 195, 235))
-        img.save(paths["pillar_tech"])
+    pillar = PNMImage(size, size)
+    pillar.fill(*_c(42, 50, 68))
+    for y in range(8, size - 8, max(16, size // 6)):
+        _fill_rect(pillar, 8, y, size - 9, y + 7, _c(64, 84, 112))
+    _fill_rect(pillar, size // 2 - 5, 0, size // 2 + 5, size - 1, _c(55, 195, 235))
+    images["pillar_tech"] = pillar
 
-    return paths
+    return images
+
+
+def build_arena_textures(size: int = 128) -> Dict[str, object]:
+    """Build ready-to-use in-memory Ursina Texture objects (safe fallback to empty dict)."""
+    try:
+        from ursina import Texture  # type: ignore
+
+        textures: Dict[str, object] = {}
+        for name, img in build_arena_images(size=size).items():
+            ptex = PandaTexture(name)
+            ptex.load(img)
+            ptex.setOrigFileXSize(img.getXSize())
+            ptex.setOrigFileYSize(img.getYSize())
+            tex = Texture(ptex, filtering="mipmap")
+            tex._cached_image = None
+            tex.path = None
+            tex.repeat = True
+            textures[name] = tex
+        return textures
+    except Exception:
+        return {}

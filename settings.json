@@ -1,8 +1,6 @@
 {
   "player_name": "Pilote",
   "selected_class": "eclaireur",
-  "music_volume": 0.45,
-  "sfx_volume": 0.75,
   "mouse_sensitivity": 1.0,
   "fov": 85.0,
   "fullscreen": false,

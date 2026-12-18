@@ -25,7 +25,6 @@ class MenuManager:
     def __init__(
         self,
         settings: GameSettings,
-        audio,
         on_host_game: Callable[[str, int, int, float], Optional[str]],
         on_join_game: Callable[[str, int], Optional[str]],
         on_resume_game: Callable[[], None],
@@ -35,7 +34,6 @@ class MenuManager:
         on_settings_changed: Callable[[GameSettings], None],
     ) -> None:
         self.settings = settings
-        self.audio = audio
         self.on_host_game = on_host_game
         self.on_join_game = on_join_game
         self.on_resume_game = on_resume_game
@@ -72,13 +70,8 @@ class MenuManager:
         scale=(0.38, 0.058),
         col=BTN_NORMAL,
     ) -> Button:
-        def wrapped():
-            if self.audio is not None:
-                self.audio.play_sfx("ui_click")
-            on_click()
-
         b = Button(parent=parent, text=text, position=(x, y), scale=scale, color=col, highlight_color=BTN_ACCENT)
-        b.on_click = wrapped
+        b.on_click = on_click
         return b
 
     def show_overlay(self, visible: bool) -> None:
@@ -302,56 +295,38 @@ class MenuManager:
     def _build_settings_menu(self) -> None:
         scr = Entity(parent=self.root, enabled=False)
         self.screens["settings"] = scr
-        Entity(parent=scr, model="quad", color=PANEL_BG, scale=(0.68, 0.78), z=0.05)
-        Text(parent=scr, text="PARAMÈTRES", origin=(0, 0), position=(0, 0.32), scale=1.65, color=CYAN_TXT)
-
-        self.music_slider = Slider(
-            parent=scr, min=0.0, max=1.0, default=self.settings.music_volume, step=0.05,
-            position=(-0.02, 0.19), scale=0.75, dynamic=True, on_value_changed=self._on_slider_change,
-        )
-        self.music_label = Text(parent=scr, text="", position=(-0.29, 0.225), scale=0.88)
-
-        self.sfx_slider = Slider(
-            parent=scr, min=0.0, max=1.0, default=self.settings.sfx_volume, step=0.05,
-            position=(-0.02, 0.09), scale=0.75, dynamic=True, on_value_changed=self._on_slider_change,
-        )
-        self.sfx_label = Text(parent=scr, text="", position=(-0.29, 0.125), scale=0.88)
+        Entity(parent=scr, model="quad", color=PANEL_BG, scale=(0.68, 0.68), z=0.05)
+        Text(parent=scr, text="PARAMÈTRES", origin=(0, 0), position=(0, 0.27), scale=1.65, color=CYAN_TXT)
 
         self.sens_slider = Slider(
             parent=scr, min=0.2, max=2.8, default=self.settings.mouse_sensitivity, step=0.1,
-            position=(-0.02, -0.01), scale=0.75, dynamic=True, on_value_changed=self._on_slider_change,
+            position=(-0.02, 0.12), scale=0.75, dynamic=True, on_value_changed=self._on_slider_change,
         )
-        self.sens_label = Text(parent=scr, text="", position=(-0.29, 0.025), scale=0.88)
+        self.sens_label = Text(parent=scr, text="", position=(-0.29, 0.155), scale=0.88)
 
         self.fov_slider = Slider(
             parent=scr, min=65.0, max=110.0, default=self.settings.fov, step=1.0,
-            position=(-0.02, -0.11), scale=0.75, dynamic=True, on_value_changed=self._on_slider_change,
+            position=(-0.02, 0.00), scale=0.75, dynamic=True, on_value_changed=self._on_slider_change,
         )
-        self.fov_label = Text(parent=scr, text="", position=(-0.29, -0.075), scale=0.88)
+        self.fov_label = Text(parent=scr, text="", position=(-0.29, 0.035), scale=0.88)
 
-        self.fs_btn = self._btn(scr, "", -0.19, self._toggle_fullscreen, x=-0.15, scale=(0.28, 0.05))
-        self.fps_btn = self._btn(scr, "", -0.19, self._toggle_fps, x=0.15, scale=(0.28, 0.05))
+        self.fs_btn = self._btn(scr, "", -0.11, self._toggle_fullscreen, x=-0.15, scale=(0.28, 0.05))
+        self.fps_btn = self._btn(scr, "", -0.11, self._toggle_fps, x=0.15, scale=(0.28, 0.05))
 
-        self._btn(scr, "Retour", -0.30, self._save_and_back, col=BTN_ACCENT)
+        self._btn(scr, "Retour", -0.23, self._save_and_back, col=BTN_ACCENT)
 
     def _sync_settings_widgets(self) -> None:
-        self.music_slider.value = self.settings.music_volume
-        self.sfx_slider.value = self.settings.sfx_volume
         self.sens_slider.value = self.settings.mouse_sensitivity
         self.fov_slider.value = self.settings.fov
         self._update_settings_labels()
 
     def _update_settings_labels(self) -> None:
-        self.music_label.text = f"Volume Musique : {int(self.settings.music_volume * 100)}%"
-        self.sfx_label.text = f"Volume Effets : {int(self.settings.sfx_volume * 100)}%"
         self.sens_label.text = f"Sensibilité Souris : {self.settings.mouse_sensitivity:.1f}"
         self.fov_label.text = f"Champ de vision (FOV) : {int(self.settings.fov)}°"
         self.fs_btn.text = f"Plein écran : {'OUI' if self.settings.fullscreen else 'NON'}"
         self.fps_btn.text = f"Afficher FPS : {'OUI' if self.settings.show_fps else 'NON'}"
 
     def _on_slider_change(self) -> None:
-        self.settings.music_volume = float(self.music_slider.value)
-        self.settings.sfx_volume = float(self.sfx_slider.value)
         self.settings.mouse_sensitivity = float(self.sens_slider.value)
         self.settings.fov = float(self.fov_slider.value)
         self._update_settings_labels()

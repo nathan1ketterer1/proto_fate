@@ -6,11 +6,8 @@ import argparse
 import signal
 import sys
 import time
-from pathlib import Path
 
-from audio.sound_gen import ensure_audio_assets
-from core.config import DEFAULT_PORT, MATCH_DURATION_DEFAULT, SCORE_LIMIT_DEFAULT, get_project_root, load_settings
-from game.textures import ensure_textures
+from core.config import DEFAULT_PORT, MATCH_DURATION_DEFAULT, SCORE_LIMIT_DEFAULT, load_settings
 from network.protocol import get_local_lan_ip
 from network.server import GameServer
 
@@ -46,11 +43,8 @@ def run_dedicated_server(room_name: str, port: int, score_limit: int, duration: 
 
 
 def run_client_app() -> int:
-    """Initialize assets and start the Ursina 3D application."""
-    root = get_project_root()
+    """Initialize settings and start the Ursina 3D application."""
     settings = load_settings()
-    audio_paths = ensure_audio_assets(root / "assets" / "audio")
-    tex_paths = ensure_textures(root / "assets" / "textures")
 
     try:
         from ursina import Entity, Ursina
@@ -66,7 +60,7 @@ def run_client_app() -> int:
     from game.world_session import GameApp
 
     app = Ursina(vsync=True)
-    game = GameApp(settings=settings, audio_paths=audio_paths, tex_paths=tex_paths)
+    game = GameApp(settings=settings)
 
     class _UrsinaBridge(Entity):
         def update(self):

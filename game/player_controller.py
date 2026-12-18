@@ -6,7 +6,7 @@ import math
 import random
 from dataclasses import dataclass
 
-from ursina import camera, held_keys, mouse
+from ursina import application, camera, held_keys, mouse
 
 from core.config import PLAYER_CLASSES, PLAYER_EYE_HEIGHT, PLAYER_HEIGHT, PLAYER_RADIUS, WEAPONS
 from core.map_data import ARENA
@@ -41,15 +41,15 @@ class LocalPlayerController:
         self.recoil_pitch = 0.0
         self.recoil_yaw = 0.0
         self.crosshair_spread = 0.0
-        self._step_timer = 0.0
-        self._was_grounded = True
         self.controls_enabled = False
         self._has_server_pose = False
 
     def set_controls_enabled(self, enabled: bool) -> None:
         self.controls_enabled = enabled
-        mouse.locked = enabled
-        mouse.visible = not enabled
+        base_win = getattr(getattr(application, "base", None), "win", None)
+        if base_win is not None and hasattr(base_win, "requestProperties"):
+            mouse.locked = enabled
+            mouse.visible = not enabled
 
     def apply_settings(self, sensitivity: float, fov: float) -> None:
         self.sensitivity = sensitivity
@@ -100,7 +100,7 @@ class LocalPlayerController:
             self.body.y = lerp(self.body.y, sy, 0.28)
             self.body.z = lerp(self.body.z, sz, 0.28)
 
-    def update(self, alive: bool, dt: float, audio=None) -> LocalInputPacket:
+    def update(self, alive: bool, dt: float) -> LocalInputPacket:
         dt = clamp(dt, 0.0, 0.05)
 
         # Recover recoil smoothly
@@ -144,7 +144,6 @@ class LocalPlayerController:
             wish_dz = fwd_z * mz + right_z * mx
             speed = cls_spec.move_speed * (cls_spec.sprint_mult if sprint else 1.0)
 
-            was_grounded = self.body.grounded
             step_character_physics(
                 body=self.body,
                 wish_dx=wish_dx,
@@ -157,16 +156,6 @@ class LocalPlayerController:
                 colliders=ARENA.colliders,
                 dt=dt,
             )
-
-            if audio is not None:
-                if was_grounded and not self.body.grounded and jump:
-                    audio.play_sfx("jump", volume_scale=0.65)
-                horiz = math.hypot(self.body.vx, self.body.vz)
-                if self.body.grounded and horiz > 1.2:
-                    self._step_timer -= dt * (1.35 if sprint else 1.0)
-                    if self._step_timer <= 0.0:
-                        audio.play_sfx("step", volume_scale=0.35, min_interval=0.22)
-                        self._step_timer = 0.36
 
         # Update camera transform
         camera.fov = self.fov

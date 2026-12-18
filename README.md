@@ -8,7 +8,7 @@ Les joueurs s'affrontent dans une arène sci-fi (*Citadelle Aether*) peuplée d'
 ## Fonctionnalités implémentées
 
 - **Système de menus complet avec retours contextuels** :
-  - Menu principal, Créer une partie LAN, Rejoindre une partie LAN (scan UDP automatique + IP manuelle), Choix de classe, Paramètres (Musique, Effets, Sensibilité, FOV, Plein écran, FPS persistés dans `settings.json`), Commandes, Pause (`Échap`) et Fin de partie.
+  - Menu principal, Créer une partie LAN, Rejoindre une partie LAN (scan UDP automatique + IP manuelle), Choix de classe, Paramètres (Sensibilité, FOV, Plein écran, FPS persistés dans `settings.json`), Commandes, Pause (`Échap`) et Fin de partie.
 - **Multijoueur LAN (UDP 30 Hz + découverte LAN)** :
   - Serveur autoritaire supportant jusqu'à 8 joueurs (`GameServer`), client avec interpolation fluide des joueurs/ennemis et prédiction locale.
   - Mode serveur dédié sans interface graphique disponible via `--server`.
@@ -26,8 +26,8 @@ Les joueurs s'affrontent dans une arène sci-fi (*Citadelle Aether*) peuplée d'
   - **Sentinelle Plasma** (combat à distance, strafe, recul tactique, visée prédictive).
   - **Colosse Aether** (mini-boss à onde de choc AoE, fort bonus de points).
   - Évitement d'obstacles par capteurs raycast et gestion dynamique de menace.
-- **Audio & textures procéduraux** :
-  - Musiques (menu & combat) et bruitages générés en `.wav` au premier lancement dans `assets/audio/` (aucun budget, zéro dépendance externe).
+- **Textures procédurales en mémoire** :
+  - Textures de l'arène générées directement en mémoire via Panda3D (`PNMImage`), sans fichiers externes ni dépendance audio.
 
 ---
 
@@ -64,7 +64,6 @@ python3 main.py --server --room "Tournoi EPITA" --port 7777
 - `core/` : configuration, classes, armes, maths 3D, géométrie de l'arène (`map_data.py`), physique partagée et ragdoll (`physics.py`).
 - `ai/` : machine à états finis, évitement d'obstacles et logique d'attaque des ennemis (`enemy_ai.py`).
 - `network/` : protocole UDP (`protocol.py`), serveur autoritaire (`server.py`), découverte LAN et client (`client.py`).
-- `audio/` : synthétiseur WAV (`sound_gen.py`) et lecteur Ursina (`audio_manager.py`).
-- `game/` : textures procédurales, modèles 3D animés, rendu d'arène, contrôleur FPS et boucle de session (`world_session.py`).
+- `game/` : textures procédurales en mémoire, modèles 3D animés, rendu d'arène, contrôleur FPS et boucle de session (`world_session.py`).
 - `ui/` : HUD tactique (`hud.py`) et routeur de menus contextuels (`menus.py`).
 - `tests/` : suite de tests automatisés (`unittest`).

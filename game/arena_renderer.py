@@ -5,12 +5,12 @@ from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from ursina import AmbientLight, DirectionalLight, Entity, Sky, Vec3, color, destroy
 
 from core.map_data import ARENA, ArenaDefinition
+from game.textures import build_arena_textures
 
 
 @dataclass
@@ -27,9 +27,9 @@ class _VFXItem:
 class ArenaRenderer:
     """Renders the Citadelle Aether 3D map, pickups, and ephemeral combat VFX."""
 
-    def __init__(self, tex_paths: Dict[str, Path], arena: ArenaDefinition = ARENA) -> None:
+    def __init__(self, arena: ArenaDefinition = ARENA, textures: Optional[Dict[str, object]] = None) -> None:
         self.arena = arena
-        self.tex_paths = tex_paths
+        self.textures = textures if textures is not None else build_arena_textures()
         self.world_root = Entity(name="ArenaRoot")
         self.pickup_entities: Dict[str, Entity] = {}
         self._vfx: List[_VFXItem] = []
@@ -37,12 +37,11 @@ class ArenaRenderer:
         self._spire_crystal: Entity | None = None
         self._build_environment()
 
-    def _tex_arg(self, key: str) -> str | None:
-        p = self.tex_paths.get(key)
-        return p.as_posix() if p is not None and p.exists() else None
+    def _tex_arg(self, key: str) -> object | None:
+        return self.textures.get(key)
 
     def _build_environment(self) -> None:
-        Sky(color=color.rgb32(16, 22, 38))
+        Sky(texture=None, color=color.rgb32(16, 22, 38))
         AmbientLight(parent=self.world_root, color=color.rgba(145, 165, 205, 255))
         sun = DirectionalLight(parent=self.world_root, shadows=False)
         sun.look_at(Vec3(0.6, -1.0, 0.5))
@@ -60,17 +59,17 @@ class ArenaRenderer:
 
         for blk in self.arena.blocks:
             tex_key, tint, tile = mat_map.get(blk.material, (None, color.gray, 1.0))
-            tex_path = self._tex_arg(tex_key) if tex_key else None
+            tex_obj = self._tex_arg(tex_key) if tex_key else None
             ent = Entity(
                 parent=self.world_root,
                 model="cube",
                 position=(blk.cx, blk.cy, blk.cz),
                 scale=(blk.sx, blk.sy, blk.sz),
                 color=tint,
-                texture=tex_path,
+                texture=tex_obj,
                 unlit=blk.material.startswith("accent_"),
             )
-            if tex_path and tile > 1.0:
+            if tex_obj is not None and tile > 1.0:
                 ent.texture_scale = (tile, tile)
 
         # Floating central Aether Spire core
