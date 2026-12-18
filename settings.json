@@ -1,0 +1,13 @@
+{
+  "player_name": "Pilote",
+  "selected_class": "eclaireur",
+  "music_volume": 0.45,
+  "sfx_volume": 0.75,
+  "mouse_sensitivity": 1.0,
+  "fov": 85.0,
+  "fullscreen": false,
+  "show_fps": true,
+  "last_host_ip": "127.0.0.1",
+  "last_port": 7777,
+  "room_name": "Test"
+}
